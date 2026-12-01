@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://almlayuwocvgbkohxjgy.supabase.co">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf8f3">
+<title>Notatki</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<script src="web-api.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="tab" id="tab" title="Notatki (Ctrl+Shift+Spacja)">
+    <span class="tab-dots"><i></i><i></i><i></i></span>
+  </div>
+
+  <aside class="panel" id="panel">
+    <header class="bar">
+      <h1>Notatki</h1>
+      <div class="bar-actions">
+        <button class="icon" id="btnMenu" title="Które notatki pokazać">
+          <svg viewBox="0 0 20 20"><path d="M4 6h12M4 10h12M4 14h8"/></svg>
+          <span class="badge" id="hiddenBadge"></span>
+        </button>
+        <button class="icon" id="btnNew" title="Nowa notatka">
+          <svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>
+        </button>
+        <button class="icon" id="btnSync" data-state="off" title="Zaloguj się, żeby synchronizować">
+          <svg viewBox="0 0 20 20"><path d="M6 15.5h8.5a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 5.2 9.6 3 3 0 0 0 6 15.5z"/></svg>
+          <span class="sync-dot"></span>
+        </button>
+        <button class="icon" id="btnPin" title="Przypnij panel, żeby się nie chował">
+          <svg viewBox="0 0 20 20"><path d="M7 3h6l-1 5 3 3H5l3-3-1-5zM10 11v6"/></svg>
+        </button>
+        <button class="icon" id="btnClose" title="Schowaj panel (Esc)">
+          <svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></svg>
+        </button>
+      </div>
+      <div class="menu" id="menu" hidden>
+        <div class="menu-head">
+          <span>Widoczne z boku</span>
+          <button class="link" id="showAll">pokaż wszystkie</button>
+        </div>
+        <ul id="menuList"></ul>
+      </div>
+      <div class="menu account" id="account" hidden>
+        <div id="accOut">
+          <div class="menu-head"><span>Synchronizacja z telefonem i innymi komputerami</span></div>
+          <form id="accForm">
+            <input id="accEmail" type="email" placeholder="E-mail" autocomplete="username" required>
+            <input id="accPass" type="password" placeholder="Hasło" autocomplete="current-password" required>
+            <button class="btn primary" type="submit">Zaloguj się</button>
+            <button class="link" type="button" id="accSignup">Nie mam konta — załóż</button>
+          </form>
+        </div>
+        <div id="accIn" hidden>
+          <div class="menu-head"><span>Zalogowana jako</span></div>
+          <p class="acc-who" id="accWho"></p>
+          <p class="acc-status" id="accStatus"></p>
+          <div class="acc-row">
+            <button class="btn" id="accSyncNow">Synchronizuj teraz</button>
+            <button class="link" id="accLogout">Wyloguj</button>
+          </div>
+        </div>
+        <p class="acc-msg" id="accMsg"></p>
+      </div>
+    </header>
+
+    <div class="notes" id="notes"></div>
+    <div class="empty" id="empty" hidden>
+      <p>Wszystkie notatki są schowane.</p>
+      <button class="link" id="emptyNew">Dodaj nową</button>
+    </div>
+  </aside>
+
+  <template id="noteTpl">
+    <article class="note">
+      <div class="note-top">
+        <input class="title" placeholder="Tytuł" maxlength="60">
+        <span class="grip" draggable="true" title="Przeciągnij, żeby zmienić kolejność">
+          <svg viewBox="0 0 20 20"><path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01"/></svg>
+        </span>
+
+      </div>
+      <div class="body" contenteditable="true" spellcheck="true" data-placeholder="Zapisz coś…"></div>
+        <div class="tools">
+          <button class="tool b" data-cmd="bold" title="Pogrubienie (Ctrl+B)">B</button>
+          <button class="tool i" data-cmd="italic" title="Kursywa (Ctrl+I)">I</button>
+          <span class="sep"></span>
+          <button class="swatch" data-color="yellow" title="Żółta"></button>
+          <button class="swatch" data-color="green" title="Zielona"></button>
+          <button class="swatch" data-color="blue" title="Niebieska"></button>
+          <button class="swatch" data-color="pink" title="Różowa"></button>
+          <button class="swatch" data-color="gray" title="Szara"></button>
+          <span class="spacer"></span>
+          <button class="tool hide" title="Schowaj z boku (zostaje zapisana)">
+            <svg viewBox="0 0 20 20"><path d="M3 10s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z"/><path d="M4 16L16 4"/></svg>
+          </button>
+          <button class="tool del" title="Usuń">
+            <svg viewBox="0 0 20 20"><path d="M5 6h10M8 6V4h4v2M6.5 6l.7 10h5.6l.7-10"/></svg>
+          </button>
+        </div>
+    </article>
+  </template>
+
+  <script src="sync.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
