@@ -623,6 +623,7 @@ async function withBusy(btn, fn) {
 function translateError(e) {
   const m = (e && e.message) || String(e);
   if (/invalid login credentials/i.test(m)) return 'Zły e-mail albo hasło.';
+  if (/could not find the function/i.test(m)) return 'Brakuje SQL widgetu w Supabase (plik supabase-widget.sql).';
   if (/email not confirmed/i.test(m)) return 'Najpierw kliknij link potwierdzający w mailu od Supabase.';
   if (/already registered/i.test(m)) return 'To konto już istnieje — zaloguj się.';
   if (/password should be at least/i.test(m)) return 'Hasło musi mieć co najmniej 6 znaków.';
@@ -706,5 +707,35 @@ window.api.load().then((data) => {
         if (!menu.hidden) renderMenu();
       }
     },
+  });
+});
+
+/* ---------- widget na Androidzie ---------- */
+if (!IS_WEB) $('#accWidget').hidden = true;
+
+async function widgetToken() {
+  const t = await Sync.rpc('widget_token', {});
+  if (!t || typeof t !== 'string') throw new Error('Brak kodu widgetu — czy SQL widgetu jest w Supabase?');
+  return t;
+}
+
+$('#accWidgetLink').addEventListener('click', () => {
+  withBusy(null, async () => {
+    accountMsg('Łączę…');
+    const t = await widgetToken();
+    accountMsg('Jeśli nic się nie otworzyło: zainstaluj najpierw aplikację „Notatki widget”.');
+    location.href = 'notatkiwidget://setup?token=' + encodeURIComponent(t);
+  });
+});
+
+$('#accWidgetCopy').addEventListener('click', () => {
+  withBusy(null, async () => {
+    const t = await widgetToken();
+    try {
+      await navigator.clipboard.writeText(t);
+      accountMsg('Skopiowano. Wklej kod w aplikacji „Notatki widget”.');
+    } catch {
+      accountMsg('Kod widgetu: ' + t);
+    }
   });
 });

@@ -267,6 +267,7 @@
       }
     },
     schedule,
+    rpc: (fn, args) => rest('POST', 'rpc/' + fn, args || {}),
     syncNow,
     signIn,
     signUp,
