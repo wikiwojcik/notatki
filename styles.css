@@ -319,3 +319,4 @@ html.web .title { font-size: 18px; }
 html.web .tools { flex-wrap: wrap; row-gap: 4px; }
 .grip { touch-action: none; }
 .acc-widget { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.note.flash { box-shadow: 0 0 0 3px var(--accent), 0 4px 10px rgba(43, 38, 32, 0.06); transition: box-shadow .3s; }

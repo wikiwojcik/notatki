@@ -691,10 +691,11 @@ window.api.load().then((data) => {
   });
   resnap();
   render();
-  if (IS_WEB && new URLSearchParams(location.search).has("new")) {
-    history.replaceState(null, "", location.pathname);
-    addNote();
-  }
+  const params = new URLSearchParams(location.search);
+  if (params.has("new") || params.has("note")) history.replaceState(null, "", location.pathname);
+  if (IS_WEB && params.has("new")) addNote();
+  let wantNote = params.get("note");
+  if (wantNote && focusNote(wantNote)) wantNote = null;
   Sync.attach({
     getState: () => ({ notes, trash }),
     onRemoteChange: (changed) => {
@@ -705,6 +706,7 @@ window.api.load().then((data) => {
       else {
         render();
         if (!menu.hidden) renderMenu();
+        if (wantNote && focusNote(wantNote)) wantNote = null;
       }
     },
   });
@@ -739,3 +741,21 @@ $('#accWidgetCopy').addEventListener('click', () => {
     }
   });
 });
+
+/* ---------- otwarcie konkretnej notatki (z widgetu) ---------- */
+function focusNote(id) {
+  const el = [...notesEl.querySelectorAll('.note')].find((x) => x.dataset.id === id);
+  if (!el) return false;
+  const body = el.querySelector('.body');
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1200);
+  body.focus();
+  const sel = window.getSelection();
+  const r = document.createRange();
+  r.selectNodeContents(body);
+  r.collapse(false);
+  sel.removeAllRanges();
+  sel.addRange(r);
+  return true;
+}
