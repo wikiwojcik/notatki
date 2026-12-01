@@ -312,6 +312,9 @@ html.web .title { font-size: 18px; }
   html.web .note:focus-within .tools { max-height: 40px; opacity: 1; margin-top: 8px; }
   html.web .tool { width: 34px; height: 34px; }
   html.web .swatch { width: 22px; height: 22px; margin: 0 3px; }
-  html.web .grip { display: none; }
+  html.web .grip { opacity: .55; width: 34px; height: 34px; touch-action: none; }
+  html.web .grip svg { width: 20px; height: 20px; }
+  html.web .note.dragging { opacity: .6; box-shadow: 0 8px 24px rgba(43, 38, 32, 0.25); }
 }
 html.web .tools { flex-wrap: wrap; row-gap: 4px; }
+.grip { touch-action: none; }

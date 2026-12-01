@@ -181,6 +181,86 @@ $('#menuList').addEventListener('dragover', (e) => {
 });
 $('#menuList').addEventListener('drop', (e) => e.preventDefault());
 
+function commitMenuOrder() {
+  const ids = [...$('#menuList').querySelectorAll('li[data-id]')].map((x) => x.dataset.id);
+  const byId = new Map(notes.map((x) => [x.id, x]));
+  const next = ids.map((id) => byId.get(id)).filter(Boolean);
+  if (next.length === notes.length && next.some((x, i) => x !== notes[i])) {
+    notes = next;
+    persist();
+    render();
+  }
+}
+
+/* ---------- przeciąganie palcem (telefon) ---------- */
+function touchReorder(container, itemSel, onDone) {
+  let item = null;
+  let scroller = null;
+  let lastY = 0;
+  let raf = 0;
+
+  function place(y) {
+    const others = [...container.querySelectorAll(itemSel)].filter((x) => x !== item);
+    const before = others.find((x) => {
+      const r = x.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    if (before) {
+      if (item.nextElementSibling !== before) container.insertBefore(item, before);
+    } else if (others.length && container.lastElementChild !== item) {
+      others[others.length - 1].after(item);
+    }
+  }
+
+  // przewijanie, gdy palec jest przy krawędzi listy
+  function autoScroll() {
+    if (!item) return;
+    const r = scroller.getBoundingClientRect();
+    const edge = 50;
+    let dy = 0;
+    if (lastY < r.top + edge) dy = -8;
+    else if (lastY > r.bottom - edge) dy = 8;
+    if (dy) {
+      scroller.scrollTop += dy;
+      place(lastY);
+    }
+    raf = requestAnimationFrame(autoScroll);
+  }
+
+  container.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return; // myszka używa zwykłego przeciągania
+    const grip = e.target.closest('.grip');
+    if (!grip) return;
+    item = grip.closest(itemSel);
+    if (!item) return;
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    scroller = container.closest('.notes, .menu') || container;
+    lastY = e.clientY;
+    item.classList.add('dragging');
+    if (navigator.vibrate) navigator.vibrate(10);
+    raf = requestAnimationFrame(autoScroll);
+  });
+  container.addEventListener('pointermove', (e) => {
+    if (!item) return;
+    e.preventDefault();
+    lastY = e.clientY;
+    place(e.clientY);
+  });
+  const end = () => {
+    if (!item) return;
+    cancelAnimationFrame(raf);
+    item.classList.remove('dragging');
+    item = null;
+    onDone();
+  };
+  container.addEventListener('pointerup', end);
+  container.addEventListener('pointercancel', end);
+}
+
+touchReorder(notesEl, '.note', () => commitOrder());
+touchReorder($('#menuList'), 'li[data-id]', () => commitMenuOrder());
+
 function renderMenu() {
   const ul = $('#menuList');
   ul.innerHTML = '';
@@ -218,14 +298,7 @@ function renderMenu() {
     grip.addEventListener('dragend', () => {
       li.classList.remove('dragging');
       menuDragLi = null;
-      const ids = [...ul.querySelectorAll('li[data-id]')].map((x) => x.dataset.id);
-      const byId = new Map(notes.map((x) => [x.id, x]));
-      const next = ids.map((id) => byId.get(id));
-      if (next.some((x, i) => x !== notes[i])) {
-        notes = next;
-        persist();
-        render();
-      }
+      commitMenuOrder();
     });
     li.dataset.id = n.id;
     li.append(label, grip);
